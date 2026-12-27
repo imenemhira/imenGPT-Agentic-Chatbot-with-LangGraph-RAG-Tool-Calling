@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ImenGPT</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#100d22;--panel:#17132e;--surface:#221d40;--line:#ffffff17;--text:#f1eefc;--muted:#a49dc4;--iris:#8b7cff;--coral:#ff8f7a;--mint:#6ee7c8;--grad:linear-gradient(135deg,var(--iris),var(--coral))}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;height:100dvh;display:flex;overflow:hidden;color:var(--text);font-family:Manrope,system-ui,sans-serif;background:radial-gradient(900px 500px at 75% -10%,#8b7cff2e,transparent 70%),radial-gradient(700px 500px at 30% 110%,#ff8f7a1c,transparent 70%),var(--bg)}
+button,select,textarea{font-family:inherit}
+button:focus-visible,select:focus-visible,.card:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.sidebar{width:270px;flex-shrink:0;display:flex;flex-direction:column;padding:18px 14px;background:#17132ecc;border-right:1px solid var(--line)}
+.brand{font:700 21px Sora,sans-serif;display:flex;align-items:center;gap:10px;padding:4px 6px 22px}
+.brand::before{content:"";width:28px;height:28px;border-radius:50%;background:var(--grad);box-shadow:0 0 22px #8b7cff99}
+.new-chat{border:0;background:var(--grad);color:#130f27;font-weight:700;font-size:14px;padding:13px;border-radius:14px;cursor:pointer}
+.new-chat:hover,.send-btn:hover{filter:brightness(1.1)}
+.history-title{color:var(--muted);font-size:13px;margin:24px 8px 10px}
+#conversationList{flex:1;overflow-y:auto}
+.history-item{padding:10px 12px;margin-bottom:3px;border-radius:11px;font-size:14px;color:var(--muted);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.history-item:hover{background:#ffffff0d;color:var(--text)}
+.history-item.active{background:var(--surface);color:var(--text);box-shadow:inset 3px 0 var(--iris)}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{height:64px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 26px;border-bottom:1px solid var(--line);font:600 15px Sora,sans-serif}
+.status{font:600 12px Manrope,sans-serif;color:var(--mint);background:#6ee7c814;padding:6px 12px;border-radius:99px}
+.chat-container{flex:1;overflow-y:auto;padding:30px 20px 170px}
+.welcome{max-width:760px;margin:5vh auto 0;text-align:center}
+.welcome::before{content:"";display:block;width:92px;height:92px;margin:0 auto 26px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff,#b9afff 22%,var(--iris) 50%,var(--coral));box-shadow:0 0 70px #8b7cff80;animation:breathe 5s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.07);box-shadow:0 0 95px #ff8f7a70}}
+.welcome h1{font:600 clamp(27px,4vw,40px)/1.2 Sora,sans-serif;margin:0 0 12px}
+.welcome p{color:var(--muted);margin:0;line-height:1.6}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;max-width:700px;margin:32px auto}
+.card{color:var(--text);font-family:inherit;text-align:left;padding:18px;border:1px solid var(--line);border-radius:16px;background:#ffffff08;font-weight:600;font-size:14px;cursor:pointer;transition:.2s}
+.card:hover{border-color:var(--iris);background:#8b7cff1f;transform:translateY(-2px)}
+.message{max-width:820px;margin:0 auto 26px;display:flex;gap:12px;line-height:1.65}
+.message.user{justify-content:flex-end}
+.avatar{width:34px;height:34px;flex-shrink:0;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.user-avatar{background:var(--surface);order:2}
+.bot-avatar{background:var(--grad);color:#130f27}
+.message-content{white-space:pre-wrap;overflow-wrap:anywhere;max-width:78%;min-width:0}
+.message.user .message-content{padding:11px 17px;background:linear-gradient(135deg,#5b4bd6,#7a55c7);border-radius:20px 20px 5px 20px}
+.tool-progress{max-width:820px;margin:0 auto 14px}
+.tool-progress-box{display:inline-flex;align-items:center;gap:9px;padding:8px 14px;border-radius:99px;background:var(--surface);border:1px solid var(--line);font-size:13px}
+.tool-spinner{width:13px;height:13px;border:2px solid #ffffff30;border-top-color:var(--mint);border-radius:50%;animation:spin .8s linear infinite}
+.tool-check{color:var(--mint);font-weight:700}
+@keyframes spin{to{transform:rotate(360deg)}}
+.input-area{position:fixed;bottom:0;left:270px;right:0;padding:20px 20px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 75%,transparent)}
+.input-wrapper{max-width:820px;margin:auto;display:flex;align-items:flex-end;gap:6px;padding:10px;background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:0 14px 40px #0006;transition:.2s}
+.input-wrapper:focus-within{border-color:var(--iris);box-shadow:0 0 0 4px #8b7cff2b,0 14px 40px #0006}
+textarea{flex:1;min-width:0;background:none;border:0;outline:0;resize:none;color:var(--text);font-size:16px;line-height:1.5;min-height:40px;max-height:170px;padding:8px}
+textarea::placeholder{color:var(--muted)}
+.attach-btn,.mic-btn,.send-btn{width:40px;height:40px;flex-shrink:0;border:0;border-radius:13px;background:none;color:var(--text);font-size:18px;cursor:pointer}
+.attach-btn:hover,.mic-btn:hover{background:#ffffff14}
+.mic-btn.recording{background:#ef4464;animation:pulse 1.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #ef446488}100%{box-shadow:0 0 0 10px #ef446400}}
+.send-btn{background:var(--grad);color:#130f27;font-weight:700}
+.send-btn:disabled{filter:grayscale(1);opacity:.45;cursor:not-allowed}
+.model-select{height:40px;max-width:150px;flex-shrink:0;padding:0 8px;border-radius:13px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:12px;cursor:pointer}
+.notice{text-align:center;color:var(--muted);font-size:12px;margin-top:9px}
+@media(max-width:768px){.sidebar{display:none}.input-area{left:0;padding-left:10px;padding-right:10px}.cards{grid-template-columns:1fr}.message-content{max-width:84%}.model-select{max-width:92px}.topbar{padding:0 16px}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:0s!important;transition:none!important}.tool-spinner{animation-duration:.8s!important}}
+</style>
+</head>
+<body>
+<aside class="sidebar">
+    <div class="brand">ImenGPT</div>
+    <button class="new-chat" onclick="newChat()">+ New chat</button>
+    <div class="history-title">Recent chats</div>
+    <div id="conversationList"></div>
+</aside>
+<main class="main">
+    <div class="topbar"><div>Agentic AI Chatbot</div><div class="status" id="status">Ready</div></div>
+    <div class="chat-container" id="chatContainer"></div>
+    <div class="input-area">
+        <div class="input-wrapper">
+            <input type="file" id="fileInput" hidden accept=".pdf,.docx,.txt,.md,.py,.csv" onchange="uploadFile()">
+            <button class="attach-btn" onclick="$('fileInput').click()" title="Upload document">📎</button>
+            <textarea id="messageInput" rows="1" placeholder="Ask anything..." oninput="autoResize()" onkeydown="handleKeyDown(event)"></textarea>
+            <select id="modelSelect" class="model-select" title="Select model">
+                <option value="openai/gpt-oss-20b">GPT-OSS 20B</option>
+                <option value="openai/gpt-oss-120b">GPT-OSS 120B</option>
+                <option value="qwen/qwen3.8-27b">Qwen 3.8 27B</option>
+            </select>
+            <button class="mic-btn" id="micBtn" onclick="toggleDictation()" title="Dictate">🎙️</button>
+            <button class="send-btn" id="sendBtn" onclick="sendMessage()" title="Send">➜</button>
+        </div>
+        <div class="notice" id="noticeText">ImenGPT can make mistakes. Check important info.</div>
+    </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const chat = $("chatContainer"), input = $("messageInput"), model = $("modelSelect");
+const NOTICE = "ImenGPT can make mistakes. Check important info.";
+let threadId = localStorage.getItem("thread_id") || crypto.randomUUID();
+localStorage.setItem("thread_id", threadId);
+
+const saved = localStorage.getItem("selected_model");
+if ([...model.options].some(o => o.value === saved)) model.value = saved;
+model.onchange = () => localStorage.setItem("selected_model", model.value);
+
+const setStatus = t => $("status").textContent = t;
+const scrollDown = () => chat.scrollTop = chat.scrollHeight;
+
+function el(tag, cls, text = "") {
+    const node = document.createElement(tag);
+    node.className = cls;
+    node.textContent = text;
+    return node;
+}
+async function apiFetch(path, options) {
+    const res = await fetch(path, options);
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        const detail = typeof err.detail === "string" ? err.detail : "";
+        throw new Error(detail || err.message || err.error || `HTTP ${res.status}`);
+    }
+    return res;
+}
+function autoResize() {
+    input.style.height = "auto";
+    input.style.height = input.scrollHeight + "px";
+}
+function handleKeyDown(e) {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        sendMessage();
+    }
+}
+function usePrompt(text) {
+    input.value = text;
+    autoResize();
+    input.focus();
+}
+function renderWelcome() {
+    const prompts = {
+        "Search latest web info": "Search the web for latest AI agent news.",
+        "Summarize uploaded document": "Summarize the document I uploaded.",
+        "Save something to memory": "Remember that my name is Imen.",
+        "Use calculator tool": "Calculate 125 * 48 / 6"
+    };
+    chat.innerHTML = `<div class="welcome"><h1>Hi, what shall we work on?</h1><p>Ask questions, upload documents, use tools, search the web, and chat with memory.</p></div><div class="cards"></div>`;
+    for (const [label, prompt] of Object.entries(prompts)) {
+        const card = el("button", "card", label);
+        card.onclick = () => usePrompt(prompt);
+        chat.querySelector(".cards").append(card);
+    }
+}
+function addMessage(role, content = "") {
+    chat.querySelectorAll(".welcome, .cards").forEach(n => n.remove());
+    const user = role === "user";
+    const row = el("div", "message " + (user ? "user" : "assistant"));
+    const body = el("div", "message-content", content);
+    row.append(el("div", "avatar " + (user ? "user-avatar" : "bot-avatar"), user ? "U" : "AI"), body);
+    chat.append(row);
+    scrollDown();
+    return body;
+}
+function addProgress(name) {
+    const wrap = el("div", "tool-progress"), box = el("div", "tool-progress-box");
+    const icon = el("span", "tool-spinner"), label = el("span", "", `Using ${name}...`);
+    box.append(icon, label);
+    wrap.append(box);
+    chat.append(wrap);
+    setStatus(`Using ${name}...`);
+    scrollDown();
+    return () => {
+        icon.className = "tool-check";
+        icon.textContent = "✓";
+        label.textContent = `${name} completed`;
+    };
+}
+function detectTool(message) {
+    const t = message.toLowerCase();
+    const rules = [
+        ["Memory Save", /remember that|save this|store this|keep in memory|memorize/],
+        ["Memory Recall", /what do you remember|recall|my memory|remember about me/],
+        ["Document Search", /document|pdf|file|uploaded|summarize|summary|according to|based on/],
+        ["Web Search", /latest|current|today|now|recent|news|search web|web search|internet|online|price|version|update|2025|2026|who is|what is happening|trending|release|new model/],
+        ["Calculator", /\d+\s*[+\-*\/]\s*\d+|calculat|math|solve/]
+    ];
+    return rules.find(([, pattern]) => pattern.test(t))?.[0];
+}
+async function loadConversations() {
+    try {
+        const data = await (await apiFetch("/conversations")).json();
+        const list = $("conversationList");
+        list.innerHTML = "";
+        if (!data.conversations?.length) list.append(el("div", "history-item", "No chats yet"));
+        (data.conversations || []).forEach(c => {
+            const item = el("div", "history-item" + (c.thread_id === threadId ? " active" : ""), c.title || "New Chat");
+            item.onclick = () => loadConversation(c.thread_id);
+            list.append(item);
+        });
+    } catch (e) { console.error("Failed to load conversations:", e); }
+}
+async function loadConversation(id) {
+    threadId = id;
+    localStorage.setItem("thread_id", id);
+    try {
+        const data = await (await apiFetch(`/history/${encodeURIComponent(id)}`)).json();
+        chat.innerHTML = "";
+        if (!data.messages?.length) renderWelcome();
+        else data.messages.forEach(m => addMessage(m.role, m.content));
+    } catch (e) { console.error("Failed to load conversation:", e); chat.innerHTML = ""; addMessage("assistant", "Could not load conversation: " + e.message); }
+    await loadConversations();
+}
+async function newChat() {
+    stopDictation();
+    threadId = crypto.randomUUID();
+    localStorage.setItem("thread_id", threadId);
+    renderWelcome();
+    await loadConversations();
+    input.focus();
+}
+async function sendMessage() {
+    const message = input.value.trim();
+    if (!message || $("sendBtn").disabled) return;
+    stopDictation();
+    addMessage("user", message);
+    input.value = "";
+    autoResize();
+    $("sendBtn").disabled = true;
+    setStatus("Thinking...");
+    const tool = detectTool(message);
+    let done = tool ? addProgress(tool) : null;
+    const bot = addMessage("assistant");
+    const finish = () => { done?.(); done = null; };
+    const handle = part => {
+        const json = part.split(/\r?\n/).filter(l => l.startsWith("data:")).map(l => l.slice(5).trim()).join("\n");
+        if (!json || json === "[DONE]") return;
+        let data;
+        try { data = JSON.parse(json); } catch (e) { return console.error("Invalid stream JSON:", json); }
+        if (data.token != null) { finish(); setStatus("Generating..."); bot.textContent += data.token; }
+        if (data.error) { finish(); bot.textContent += "\n\nError: " + data.error; }
+        if (data.done) finish();
+        scrollDown();
+    };
+    try {
+        const res = await apiFetch("/chat/stream", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message, thread_id: threadId, model: model.value })
+        });
+        const reader = res.body.getReader(), decoder = new TextDecoder();
+        let buffer = "";
+        while (true) {
+            const { value, done: end } = await reader.read();
+            if (end) break;
+            buffer += decoder.decode(value, { stream: true });
+            const parts = buffer.split(/\r?\n\r?\n/);
+            buffer = parts.pop();
+            parts.forEach(handle);
+        }
+        handle(buffer + decoder.decode());
+    } catch (e) {
+        finish();
+        bot.textContent = "Something went wrong: " + e.message;
+    } finally {
+        $("sendBtn").disabled = false;
+        setStatus("Ready");
+        input.focus();
+        await loadConversations();
+    }
+}
+async function uploadFile() {
+    const file = $("fileInput").files[0];
+    if (!file) return;
+    addMessage("user", `📎 Uploaded document: ${file.name}`);
+    const done = addProgress("Document Ingestion");
+    const form = new FormData();
+    form.append("file", file);
+    form.append("thread_id", threadId);
+    try {
+        const data = await (await apiFetch("/upload", { method: "POST", body: form })).json();
+        addMessage("assistant", data.success ? data.message + "\n\nYou can now ask questions about this document." : "Upload failed: " + data.message);
+        await loadConversations();
+    } catch (e) {
+        addMessage("assistant", "Upload failed: " + e.message);
+    }
+    done();
+    setStatus("Ready");
+    $("fileInput").value = "";
+}
+
+let recognition, dictating = false;
+function toggleDictation() {
+    if (dictating) return stopDictation();
+    const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Speech) return alert("Speech recognition is not supported in this browser. Please use Chrome or Edge.");
+    if (!recognition) {
+        recognition = new Speech();
+        recognition.lang = "en-US";
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.onresult = e => {
+            let interim = "";
+            for (let i = e.resultIndex; i < e.results.length; i++) {
+                const text = e.results[i][0].transcript;
+                if (e.results[i].isFinal) input.value = (input.value.trim() + " " + text.trim()).trim();
+                else interim += text;
+            }
+            autoResize();
+            if (interim) $("noticeText").textContent = "Listening: " + interim;
+        };
+        recognition.onerror = e => {
+            if (e.error === "not-allowed") alert("Microphone permission denied. Please allow microphone access.");
+            stopDictation();
+        };
+        recognition.onend = () => {
+            if (dictating) try { recognition.start(); } catch { stopDictation(); }
+        };
+    }
+    try { recognition.start(); } catch (e) { return console.error(e); }
+    dictating = true;
+    $("micBtn").classList.add("recording");
+    $("micBtn").textContent = "⏹️";
+    setStatus("Listening...");
+}
+function stopDictation() {
+    if (!dictating) return;
+    dictating = false;
+    recognition.stop();
+    $("micBtn").classList.remove("recording");
+    $("micBtn").textContent = "🎙️";
+    $("noticeText").textContent = NOTICE;
+    setStatus("Ready");
+}
+
+renderWelcome();
+loadConversation(threadId);
+</script>
+</body>
+</html>
