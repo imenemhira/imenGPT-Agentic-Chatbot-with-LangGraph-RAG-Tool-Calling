@@ -10,7 +10,7 @@ load_dotenv()
 os.environ["SSL_CERT_FILE"] = certifi.where()
 os.environ["REQUESTS_CA_BUNDLE"] = certifi.where()
 
-from openai import OpenAi
+from langchain_openai import ChatOpenAI
 from langchain_core.messages import SystemMessage
 from langgraph.graph import StateGraph, START, MessagesState
 from langgraph.prebuilt import ToolNode, tools_condition
@@ -20,12 +20,11 @@ from tools import tools
 Path("data").mkdir(exist_ok=True)
 
 
-DEFAULT_MODEL = os.getenv("GEMINI_MODEL", "openai/gpt-oss-20b")
+DEFAULT_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 
 ALLOWED_MODELS = {
-    'openai/gpt-oss-20b'
+    'openai/gpt-oss-20b',
     'llama-3.3-70b-versatile'
-    "Llama 3.3 70B",
     "qwen/qwen3.8-27b",
 
 }
@@ -33,7 +32,7 @@ ALLOWED_MODELS = {
 
 
 SYSTEM_PROMPT = """
-You are a helpful Agentic AI assistant named BappyGPT similar to ChatGPT.
+You are a helpful Agentic AI assistant named ImenGPT similar to ChatGPT.
 
 You can:
 1. Answer normal questions.
@@ -77,17 +76,17 @@ def normalize_model_name(model_name: str | None) -> str:
 
 def build_agent(model_name: str):
     """
-    Build one LangGraph agent for a selected Gemini model.
+    Build one LangGraph agent for a selected Groq model.
     """
 
     selected_model = normalize_model_name(model_name)
-
-    # Initialize ChatGoogleGenerativeAI
-    llm = OpenAi(base_url="https://api.groq.com/openai/v1",
-        model=selected_model,
-        temperature=0.3,
-        streaming=True
-    )
+    llm = ChatOpenAI(
+    base_url="https://api.groq.com/openai/v1",
+    model=selected_model,
+    temperature=0.3,
+    streaming=True,
+    api_key=os.getenv("GROQ_API_KEY")
+)
 
     llm_with_tools = llm.bind_tools(tools)
 
