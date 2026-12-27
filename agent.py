@@ -10,7 +10,7 @@ load_dotenv()
 os.environ["SSL_CERT_FILE"] = certifi.where()
 os.environ["REQUESTS_CA_BUNDLE"] = certifi.where()
 
-from langchain_google_genai import ChatGoogleGenerativeAI
+from openai import OpenAi
 from langchain_core.messages import SystemMessage
 from langgraph.graph import StateGraph, START, MessagesState
 from langgraph.prebuilt import ToolNode, tools_condition
@@ -20,14 +20,14 @@ from tools import tools
 Path("data").mkdir(exist_ok=True)
 
 
-DEFAULT_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+DEFAULT_MODEL = os.getenv("GEMINI_MODEL", "openai/gpt-oss-20b")
 
 ALLOWED_MODELS = {
-    "gemini-2.5-flash",
-    "gemini-2.5-pro",
-    "gemini-2.5-flash-lite",
-    "gemini-1.5-flash",       
-    "gemini-1.5-pro"
+    'openai/gpt-oss-20b'
+    'llama-3.3-70b-versatile'
+    "Llama 3.3 70B",
+    "qwen/qwen3.8-27b",
+
 }
 
 
@@ -83,7 +83,7 @@ def build_agent(model_name: str):
     selected_model = normalize_model_name(model_name)
 
     # Initialize ChatGoogleGenerativeAI
-    llm = ChatGoogleGenerativeAI(
+    llm = OpenAi(base_url="https://api.groq.com/openai/v1",
         model=selected_model,
         temperature=0.3,
         streaming=True
